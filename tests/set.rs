@@ -1,5 +1,5 @@
-#![expect(missing_docs)] // https://github.com/rust-lang/rust/issues/137561
-#![cfg(not(miri))] // FIXME: takes too long
+#![expect(missing_docs)]
+#![cfg(not(miri))]
 
 use hashbrown::HashSet;
 use rand::{Rng, SeedableRng, distr::Alphanumeric, rngs::SmallRng};
@@ -20,7 +20,6 @@ fn test_hashset_insert_remove() {
     .take(4096)
     .collect();
 
-    // more readable with explicit `true` / `false`
     #[expect(clippy::bool_assert_comparison)]
     for _ in 0..32 {
         for x in &tx {

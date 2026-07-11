@@ -1,4 +1,4 @@
-#![expect(missing_docs)] // criterion_group! generates a public bench entrypoint
+#![expect(missing_docs)]
 
 use criterion::{criterion_group, criterion_main};
 

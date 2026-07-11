@@ -1,7 +1,4 @@
-//! This benchmark suite contains some benchmarks along a set of dimensions:
-//! * Hasher: std default (SipHash) and crate default (foldhash).
-//! * Int key distribution: low bit heavy, top bit heavy, and random.
-//! * Task: basic functionality: insert, insert_erase, lookup, lookup_fail, iter
+
 use criterion::Criterion;
 use hashbrown::DefaultHashBuilder;
 use hashbrown::{HashMap, HashSet};
@@ -14,12 +11,10 @@ use std::{
 const SIZE: usize = 1000;
 const OP_COUNT: usize = 500;
 
-// The default hashmap when using this crate directly.
 type FoldHashMap<K, V> = HashMap<K, V, DefaultHashBuilder>;
-// This uses the hashmap from this crate with the default hasher of the stdlib.
+
 type StdHashMap<K, V> = HashMap<K, V, RandomState>;
 
-// A random key iterator.
 #[derive(Clone, Copy)]
 struct RandomKeys {
     state: usize,
@@ -35,14 +30,12 @@ impl Iterator for RandomKeys {
     type Item = usize;
 
     fn next(&mut self) -> Option<usize> {
-        // Add 1 then multiply by some 32 bit prime.
+
         self.state = self.state.wrapping_add(1).wrapping_mul(3_787_392_781);
         Some(self.state)
     }
 }
 
-// Just an arbitrary side effect to make the maps not shortcircuit to the non-dropping path
-// when dropping maps/entries (most real world usages likely have drop in the key or value)
 static SIDE_EFFECT: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone)]
@@ -140,8 +133,7 @@ macro_rules! bench_insert_erase {
                 let mut m = base.clone();
                 let mut add_iter = skip.clone();
                 let mut remove_iter = $keydist;
-                // While keeping the size constant,
-                // replace the first keydist with the second.
+
                 for (add, remove) in (&mut add_iter).zip(&mut remove_iter).take(SIZE) {
                     m.insert(add, DropType(add));
                     black_box(m.remove(&remove));
@@ -402,7 +394,6 @@ pub(crate) fn register_benches(c: &mut Criterion) {
         b.iter(|| {
             let mut set = HashSet::new();
 
-            // Each loop triggers one rehash
             for _ in 0..10 {
                 for i in 0..223 {
                     set.insert(i);

@@ -1,6 +1,5 @@
-//! Sanity check that alternate hashers work correctly.
 
-#![cfg(not(miri))] // FIXME: takes too long
+#![cfg(not(miri))]
 
 use hashbrown::HashSet;
 use std::hash::{BuildHasher, BuildHasherDefault, Hasher};
@@ -20,19 +19,16 @@ fn check<S: BuildHasher + Default>() {
     assert!(!set.contains(&i32::MAX));
 }
 
-/// Use hashbrown's default hasher.
 #[test]
 fn default() {
     check::<hashbrown::DefaultHashBuilder>();
 }
 
-/// Use std's default hasher.
 #[test]
 fn random_state() {
     check::<std::collections::hash_map::RandomState>();
 }
 
-/// Use a constant 0 hash.
 #[test]
 fn zero() {
     #[derive(Default)]
@@ -48,7 +44,6 @@ fn zero() {
     check::<BuildHasherDefault<ZeroHasher>>();
 }
 
-/// Use a constant maximum hash.
 #[test]
 fn max() {
     #[derive(Default)]

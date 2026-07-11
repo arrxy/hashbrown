@@ -1,13 +1,3 @@
-//! Repro for a caught-panic corruption path in `std::collections::HashMap`.
-//!
-//! The bug class is: start a multi-step internal transition, let user code
-//! panic in the middle, catch the unwind, and keep using the partially updated
-//! object.
-//!
-//! In this case the user-controlled hook is `BuildHasher::build_hasher` during
-//! an in-place rehash. The table keeps its logical length after the panic, but
-//! lookups can no longer find the original keys and iteration starts yielding
-//! repeated garbage-like entries.
 
 use hashbrown::HashMap;
 use std::collections::BTreeSet;
@@ -18,15 +8,9 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-/// One-shot panic switch used to trigger the first `build_hasher` call that
-/// occurs inside `reserve(1)`.
 static PANIC_COUNTER: AtomicUsize = AtomicUsize::new(0);
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
-/// A deterministic hasher that maps everything to the same bucket group.
-///
-/// This maximizes collisions and makes the in-place rehash path easy to reach
-/// with a small, fixed workload.
 #[derive(Default)]
 struct ZeroHasher;
 
@@ -38,10 +22,6 @@ impl Hasher for ZeroHasher {
     fn write(&mut self, _bytes: &[u8]) {}
 }
 
-/// `BuildHasher` that panics once when armed.
-///
-/// Using a panicking build hook mirrors the upstream interner trigger more
-/// closely than a panicking `Hash` impl.
 #[derive(Clone, Default)]
 struct PanicBuildHasher;
 
@@ -57,16 +37,11 @@ impl BuildHasher for PanicBuildHasher {
     }
 }
 
-/// Simple integer key type so the test can verify reachability after the panic.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 struct Key(u64);
 
 type Map = HashMap<Key, u64, PanicBuildHasher>;
 
-/// Fill a map until `len == capacity`.
-///
-/// With the current toolchain this yields a map with `len == capacity == 224`
-/// when constructed from `with_capacity_and_hasher(128, ...)`.
 fn make_full_map() -> Map {
     PANIC_COUNTER.store(!0, Ordering::SeqCst);
     let mut map = HashMap::with_capacity_and_hasher(128, PanicBuildHasher);
@@ -88,8 +63,7 @@ fn panics_silently(f: impl FnOnce()) -> bool {
 }
 
 fn hashmap_reserve_survives_panicking_build_hasher_inner(count: usize) {
-    // Phase 1: fill a colliding table, then carve out the exact tombstone
-    // pattern that forces `reserve(1)` down the in-place rehash path.
+
     let mut map = make_full_map();
     let original_len = map.len();
     assert_eq!(
@@ -107,8 +81,6 @@ fn hashmap_reserve_survives_panicking_build_hasher_inner(count: usize) {
         "setup should leave the expected tombstone pattern"
     );
 
-    // Phase 2: make `BuildHasher::build_hasher` panic during the rehash, then
-    // keep using the recovered map.
     PANIC_COUNTER.store(count, Ordering::SeqCst);
     let reserve_panicked = panics_silently(|| {
         map.reserve(1);
@@ -118,8 +90,6 @@ fn hashmap_reserve_survives_panicking_build_hasher_inner(count: usize) {
         "the minimized workload should panic during the in-place rehash"
     );
 
-    // Phase 3: a correct table should keep every surviving key reachable and
-    // should not start yielding duplicate entries.
     let mut expected_visible_keys: Vec<_> = map.keys().map(|&Key(i)| i).collect();
     let visible_keys: Vec<_> = (0..original_len as u64)
         .filter(|&i| map.get(&Key(i)).copied() == Some(i))

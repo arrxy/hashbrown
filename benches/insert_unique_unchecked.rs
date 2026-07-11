@@ -1,4 +1,4 @@
-//! Compare `insert` and `insert_unique_unchecked` operations performance.
+
 use criterion::Criterion;
 use hashbrown::HashMap;
 use std::hint::black_box;

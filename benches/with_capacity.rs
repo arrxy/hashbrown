@@ -8,8 +8,7 @@ macro_rules! bench_with_capacity {
     ($c:ident, $name:ident, $cap:expr) => {
         $c.bench_function(stringify!($name), |b| {
             b.iter(|| {
-                // Construct a new empty map with a given capacity and return it to avoid
-                // being optimized away. Dropping it measures allocation + minimal setup.
+
                 let m: Map<usize, usize> = Map::with_capacity($cap);
                 black_box(m)
             });

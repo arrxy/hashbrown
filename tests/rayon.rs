@@ -1,4 +1,4 @@
-#![expect(missing_docs)] // https://github.com/rust-lang/rust/issues/137561
+#![expect(missing_docs)]
 #![cfg(feature = "rayon")]
 
 use hashbrown::{HashMap, HashSet};
@@ -44,7 +44,6 @@ fn map_seq_par_equivalence_iter() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [
         (&'a', &10),
         (&'b', &20),
@@ -77,7 +76,6 @@ fn map_seq_par_equivalence_keys() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [&'a', &'b', &'c', &'d', &'e', &'f'];
 
     vec_seq.sort_unstable();
@@ -103,7 +101,6 @@ fn map_seq_par_equivalence_values() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [&10, &20, &30, &40, &50, &60];
 
     vec_seq.sort_unstable();
@@ -133,7 +130,6 @@ fn map_seq_par_equivalence_iter_mut() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [
         (&'a', &mut 10),
         (&'b', &mut 20),
@@ -172,7 +168,6 @@ fn map_seq_par_equivalence_values_mut() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [&mut 10, &mut 20, &mut 30, &mut 40, &mut 50, &mut 60];
 
     vec_seq.sort_unstable();
@@ -196,7 +191,6 @@ fn map_seq_par_equivalence_into_iter() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [
         ('a', 10),
         ('b', 20),
@@ -336,7 +330,6 @@ fn set_seq_par_equivalence_iter() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = [&'a', &'b', &'c', &'d', &'e', &'f'];
 
     vec_seq.sort_unstable();
@@ -350,7 +343,6 @@ fn set_seq_par_equivalence_into_iter_empty() {
     let vec_seq = SET_EMPTY.clone().into_iter().collect::<Vec<_>>();
     let vec_par = SET_EMPTY.clone().into_par_iter().collect::<Vec<_>>();
 
-    // Work around type inference failure introduced by rend dev-dependency.
     let empty: [char; 0] = [];
     assert_eq3!(vec_seq, vec_par, empty);
 }
@@ -362,7 +354,6 @@ fn set_seq_par_equivalence_into_iter() {
 
     assert_eq!(vec_seq, vec_par);
 
-    // Do not depend on the exact order of values
     let expected_sorted = ['a', 'b', 'c', 'd', 'e', 'f'];
 
     vec_seq.sort_unstable();

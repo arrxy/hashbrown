@@ -1,4 +1,4 @@
-#![expect(missing_docs)] // https://github.com/rust-lang/rust/issues/137561
+#![expect(missing_docs)]
 #![cfg(feature = "serde")]
 
 use core::hash::BuildHasherDefault;
@@ -6,7 +6,6 @@ use fnv::FnvHasher;
 use hashbrown::{HashMap, HashSet};
 use serde_test::{Token, assert_tokens};
 
-// We use FnvHash for this test because we rely on the ordering
 type FnvHashMap<K, V> = HashMap<K, V, BuildHasherDefault<FnvHasher>>;
 type FnvHashSet<T> = HashSet<T, BuildHasherDefault<FnvHasher>>;
 

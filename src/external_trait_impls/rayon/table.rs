@@ -1,4 +1,3 @@
-//! Rayon extensions for `HashTable`.
 
 use super::raw::{RawIntoParIter, RawParDrain, RawParIter};
 use crate::HashTable;
@@ -8,14 +7,6 @@ use core::marker::PhantomData;
 use rayon::iter::plumbing::UnindexedConsumer;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
-/// Parallel iterator over shared references to entries in a map.
-///
-/// This iterator is created by the [`par_iter`] method on [`HashTable`]
-/// (provided by the [`IntoParallelRefIterator`] trait).
-/// See its documentation for more.
-///
-/// [`par_iter`]: rayon::iter::IntoParallelRefIterator::par_iter
-/// [`IntoParallelRefIterator`]: rayon::iter::IntoParallelRefIterator
 pub struct ParIter<'a, T> {
     inner: RawParIter<T>,
     marker: PhantomData<&'a T>,
@@ -52,14 +43,6 @@ impl<T: fmt::Debug> fmt::Debug for ParIter<'_, T> {
     }
 }
 
-/// Parallel iterator over mutable references to entries in a map.
-///
-/// This iterator is created by the [`par_iter_mut`] method on [`HashTable`]
-/// (provided by the [`IntoParallelRefMutIterator`] trait).
-/// See its documentation for more.
-///
-/// [`par_iter_mut`]: rayon::iter::IntoParallelRefMutIterator::par_iter_mut
-/// [`IntoParallelRefMutIterator`]: rayon::iter::IntoParallelRefMutIterator
 pub struct ParIterMut<'a, T> {
     inner: RawParIter<T>,
     marker: PhantomData<&'a mut T>,
@@ -89,14 +72,6 @@ impl<T: fmt::Debug> fmt::Debug for ParIterMut<'_, T> {
     }
 }
 
-/// Parallel iterator over entries of a consumed map.
-///
-/// This iterator is created by the [`into_par_iter`] method on [`HashTable`]
-/// (provided by the [`IntoParallelIterator`] trait).
-/// See its documentation for more.
-///
-/// [`into_par_iter`]: rayon::iter::IntoParallelIterator::into_par_iter
-/// [`IntoParallelIterator`]: rayon::iter::IntoParallelIterator
 pub struct IntoParIter<T, A: Allocator = Global> {
     inner: RawIntoParIter<T, A>,
 }
@@ -123,12 +98,6 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for IntoParIter<T, A> {
     }
 }
 
-/// Parallel draining iterator over entries of a map.
-///
-/// This iterator is created by the [`par_drain`] method on [`HashTable`].
-/// See its documentation for more.
-///
-/// [`par_drain`]: HashTable::par_drain
 pub struct ParDrain<'a, T, A: Allocator = Global> {
     inner: RawParDrain<'a, T, A>,
 }
@@ -156,8 +125,7 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for ParDrain<'_, T, A> {
 }
 
 impl<T: Send, A: Allocator> HashTable<T, A> {
-    /// Consumes (potentially in parallel) all values in an arbitrary order,
-    /// while preserving the map's allocated memory for reuse.
+
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn par_drain(&mut self) -> ParDrain<'_, T, A> {
         ParDrain {

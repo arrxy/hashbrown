@@ -1,4 +1,4 @@
-// FIXME: Replace with `core::hint::{likely, unlikely}` once they are stable.
+
 #[cfg(feature = "nightly")]
 pub(crate) use core::intrinsics::{likely, unlikely};
 
@@ -29,8 +29,6 @@ pub(crate) fn unlikely(b: bool) -> bool {
     }
 }
 
-// FIXME: use strict provenance functions once they are stable.
-// Implement it with a transmute for now.
 #[inline(always)]
 pub(crate) fn invalid_mut<T>(addr: usize) -> *mut T {
     unsafe { core::mem::transmute(addr) }

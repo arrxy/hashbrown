@@ -1,4 +1,3 @@
-//! Rayon extensions for `HashMap`.
 
 use super::raw::{RawIntoParIter, RawParDrain, RawParIter};
 use crate::HashMap;
@@ -9,14 +8,6 @@ use core::marker::PhantomData;
 use rayon::iter::plumbing::UnindexedConsumer;
 use rayon::iter::{FromParallelIterator, IntoParallelIterator, ParallelExtend, ParallelIterator};
 
-/// Parallel iterator over shared references to entries in a map.
-///
-/// This iterator is created by the [`par_iter`] method on [`HashMap`]
-/// (provided by the [`IntoParallelRefIterator`] trait).
-/// See its documentation for more.
-///
-/// [`par_iter`]: rayon::iter::IntoParallelRefIterator::par_iter
-/// [`IntoParallelRefIterator`]: rayon::iter::IntoParallelRefIterator
 pub struct ParIter<'a, K, V> {
     inner: RawParIter<(K, V)>,
     marker: PhantomData<(&'a K, &'a V)>,
@@ -59,12 +50,6 @@ impl<K: fmt::Debug + Eq + Hash, V: fmt::Debug> fmt::Debug for ParIter<'_, K, V> 
     }
 }
 
-/// Parallel iterator over shared references to keys in a map.
-///
-/// This iterator is created by the [`par_keys`] method on [`HashMap`].
-/// See its documentation for more.
-///
-/// [`par_keys`]: HashMap::par_keys
 pub struct ParKeys<'a, K, V> {
     inner: RawParIter<(K, V)>,
     marker: PhantomData<(&'a K, &'a V)>,
@@ -101,12 +86,6 @@ impl<K: fmt::Debug + Eq + Hash, V> fmt::Debug for ParKeys<'_, K, V> {
     }
 }
 
-/// Parallel iterator over shared references to values in a map.
-///
-/// This iterator is created by the [`par_values`] method on [`HashMap`].
-/// See its documentation for more.
-///
-/// [`par_values`]: HashMap::par_values
 pub struct ParValues<'a, K, V> {
     inner: RawParIter<(K, V)>,
     marker: PhantomData<(&'a K, &'a V)>,
@@ -143,14 +122,6 @@ impl<K: Eq + Hash, V: fmt::Debug> fmt::Debug for ParValues<'_, K, V> {
     }
 }
 
-/// Parallel iterator over mutable references to entries in a map.
-///
-/// This iterator is created by the [`par_iter_mut`] method on [`HashMap`]
-/// (provided by the [`IntoParallelRefMutIterator`] trait).
-/// See its documentation for more.
-///
-/// [`par_iter_mut`]: rayon::iter::IntoParallelRefMutIterator::par_iter_mut
-/// [`IntoParallelRefMutIterator`]: rayon::iter::IntoParallelRefMutIterator
 pub struct ParIterMut<'a, K, V> {
     inner: RawParIter<(K, V)>,
     marker: PhantomData<(&'a K, &'a mut V)>,
@@ -183,12 +154,6 @@ impl<K: fmt::Debug + Eq + Hash, V: fmt::Debug> fmt::Debug for ParIterMut<'_, K, 
     }
 }
 
-/// Parallel iterator over mutable references to values in a map.
-///
-/// This iterator is created by the [`par_values_mut`] method on [`HashMap`].
-/// See its documentation for more.
-///
-/// [`par_values_mut`]: HashMap::par_values_mut
 pub struct ParValuesMut<'a, K, V> {
     inner: RawParIter<(K, V)>,
     marker: PhantomData<(&'a K, &'a mut V)>,
@@ -218,13 +183,6 @@ impl<K: Eq + Hash, V: fmt::Debug> fmt::Debug for ParValuesMut<'_, K, V> {
     }
 }
 
-/// Parallel iterator over entries of a consumed map.
-///
-/// This iterator is created by the [`into_par_iter`] method on [`HashMap`]
-/// (provided by the [`IntoParallelIterator`] trait).
-/// See its documentation for more.
-///
-/// [`into_par_iter`]: HashMap::into_par_iter
 pub struct IntoParIter<K, V, A: Allocator = Global> {
     inner: RawIntoParIter<(K, V), A>,
 }
@@ -251,12 +209,6 @@ impl<K: fmt::Debug + Eq + Hash, V: fmt::Debug, A: Allocator> fmt::Debug for Into
     }
 }
 
-/// Parallel draining iterator over entries of a map.
-///
-/// This iterator is created by the [`par_drain`] method on [`HashMap`].
-/// See its documentation for more.
-///
-/// [`par_drain`]: HashMap::par_drain
 pub struct ParDrain<'a, K, V, A: Allocator = Global> {
     inner: RawParDrain<'a, (K, V), A>,
 }
@@ -284,7 +236,7 @@ impl<K: fmt::Debug + Eq + Hash, V: fmt::Debug, A: Allocator> fmt::Debug for ParD
 }
 
 impl<K: Sync, V: Sync, S, A: Allocator> HashMap<K, V, S, A> {
-    /// Visits (potentially in parallel) immutably borrowed keys in an arbitrary order.
+
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn par_keys(&self) -> ParKeys<'_, K, V> {
         ParKeys {
@@ -293,7 +245,6 @@ impl<K: Sync, V: Sync, S, A: Allocator> HashMap<K, V, S, A> {
         }
     }
 
-    /// Visits (potentially in parallel) immutably borrowed values in an arbitrary order.
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn par_values(&self) -> ParValues<'_, K, V> {
         ParValues {
@@ -304,7 +255,7 @@ impl<K: Sync, V: Sync, S, A: Allocator> HashMap<K, V, S, A> {
 }
 
 impl<K: Send, V: Send, S, A: Allocator> HashMap<K, V, S, A> {
-    /// Visits (potentially in parallel) mutably borrowed values in an arbitrary order.
+
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn par_values_mut(&mut self) -> ParValuesMut<'_, K, V> {
         ParValuesMut {
@@ -313,8 +264,6 @@ impl<K: Send, V: Send, S, A: Allocator> HashMap<K, V, S, A> {
         }
     }
 
-    /// Consumes (potentially in parallel) all values in an arbitrary order,
-    /// while preserving the map's allocated memory for reuse.
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn par_drain(&mut self) -> ParDrain<'_, K, V, A> {
         ParDrain {
@@ -330,10 +279,7 @@ where
     S: BuildHasher + Sync,
     A: Allocator + Sync,
 {
-    /// Returns `true` if the map is equal to another,
-    /// i.e. both maps contain the same keys mapped to the same values.
-    ///
-    /// This method runs in a potentially parallel fashion.
+
     pub fn par_eq(&self, other: &Self) -> bool {
         self.len() == other.len()
             && self
@@ -380,10 +326,6 @@ impl<'a, K: Sync, V: Send, S, A: Allocator> IntoParallelIterator for &'a mut Has
     }
 }
 
-/// Collect (key, value) pairs from a parallel iterator into a
-/// hashmap. If multiple pairs correspond to the same key, then the
-/// ones produced earlier in the parallel iterator will be
-/// overwritten, just as with a sequential iterator.
 impl<K, V, S> FromParallelIterator<(K, V)> for HashMap<K, V, S, Global>
 where
     K: Eq + Hash + Send,
@@ -400,7 +342,6 @@ where
     }
 }
 
-/// Extend a hash map with items from a parallel iterator.
 impl<K, V, S, A> ParallelExtend<(K, V)> for HashMap<K, V, S, A>
 where
     K: Eq + Hash + Send,
@@ -416,7 +357,6 @@ where
     }
 }
 
-/// Extend a hash map with copied items from a parallel iterator.
 impl<'a, K, V, S, A> ParallelExtend<(&'a K, &'a V)> for HashMap<K, V, S, A>
 where
     K: Copy + Eq + Hash + Sync,
@@ -432,7 +372,6 @@ where
     }
 }
 
-// This is equal to the normal `HashMap` -- no custom advantage.
 fn extend<K, V, S, A, I>(map: &mut HashMap<K, V, S, A>, par_iter: I)
 where
     K: Eq + Hash,
@@ -443,10 +382,6 @@ where
 {
     let (list, len) = super::helpers::collect(par_iter);
 
-    // Keys may be already present or show multiple times in the iterator.
-    // Reserve the entire length if the map is empty.
-    // Otherwise reserve half the length (rounded up), so the map
-    // will only resize twice in the worst case.
     let reserve = if map.is_empty() { len } else { len.div_ceil(2) };
     map.reserve(reserve);
     for vec in list {
@@ -529,20 +464,17 @@ mod test_par_map {
             hm
         };
 
-        // By the way, ensure that cloning doesn't screw up the dropping.
         drop(hm.clone());
 
         assert_eq!(key.load(Ordering::Relaxed), 100);
         assert_eq!(value.load(Ordering::Relaxed), 100);
 
-        // Ensure that dropping the iterator does not leak anything.
         drop(hm.clone().into_par_iter());
 
         {
             assert_eq!(key.load(Ordering::Relaxed), 100);
             assert_eq!(value.load(Ordering::Relaxed), 100);
 
-            // retain only half
             let _v: Vec<_> = hm.into_par_iter().filter(|(key, _)| key.k < 50).collect();
 
             assert_eq!(key.load(Ordering::Relaxed), 50);
@@ -576,20 +508,17 @@ mod test_par_map {
             hm
         };
 
-        // By the way, ensure that cloning doesn't screw up the dropping.
         drop(hm.clone());
 
         assert_eq!(key.load(Ordering::Relaxed), 100);
         assert_eq!(value.load(Ordering::Relaxed), 100);
 
-        // Ensure that dropping the drain iterator does not leak anything.
         drop(hm.clone().par_drain());
 
         {
             assert_eq!(key.load(Ordering::Relaxed), 100);
             assert_eq!(value.load(Ordering::Relaxed), 100);
 
-            // retain only half
             let _v: Vec<_> = hm.drain().filter(|(key, _)| key.k < 50).collect();
             assert!(hm.is_empty());
 

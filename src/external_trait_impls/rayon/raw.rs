@@ -9,7 +9,6 @@ use rayon::iter::{
     plumbing::{self, Folder, UnindexedConsumer, UnindexedProducer},
 };
 
-/// Parallel iterator which returns a raw pointer to every full bucket in the table.
 pub(crate) struct RawParIter<T> {
     iter: RawIterRange<T>,
 }
@@ -49,7 +48,6 @@ impl<T> ParallelIterator for RawParIter<T> {
     }
 }
 
-/// Producer which returns a `Bucket<T>` for every element.
 struct ParIterProducer<T> {
     iter: RawIterRange<T>,
 }
@@ -74,7 +72,6 @@ impl<T> UnindexedProducer for ParIterProducer<T> {
     }
 }
 
-/// Parallel iterator which consumes a table and returns elements.
 pub(crate) struct RawIntoParIter<T, A: Allocator = Global> {
     table: RawTable<T, A>,
 }
@@ -107,10 +104,8 @@ impl<T: Send, A: Allocator + Send> ParallelIterator for RawIntoParIter<T, A> {
     }
 }
 
-/// Parallel iterator which consumes elements without freeing the table storage.
 pub(crate) struct RawParDrain<'a, T, A: Allocator = Global> {
-    // We don't use a &'a mut RawTable<T> because we want RawParDrain to be
-    // covariant over T.
+
     table: NonNull<RawTable<T, A>>,
     marker: PhantomData<&'a RawTable<T, A>>,
 }
@@ -144,15 +139,13 @@ impl<T: Send, A: Allocator> ParallelIterator for RawParDrain<'_, T, A> {
 
 impl<T, A: Allocator> Drop for RawParDrain<'_, T, A> {
     fn drop(&mut self) {
-        // If drive_unindexed is not called then simply clear the table.
+
         unsafe {
             self.table.as_mut().clear();
         }
     }
 }
 
-/// Producer which will consume all elements in the range, even if it is dropped
-/// halfway through.
 struct ParDrainProducer<T> {
     iter: RawIterRange<T>,
 }
@@ -174,8 +167,7 @@ impl<T: Send> UnindexedProducer for ParDrainProducer<T> {
     where
         F: Folder<Self::Item>,
     {
-        // Make sure to modify the iterator in-place so that any remaining
-        // elements are processed in our Drop impl.
+
         for item in &mut self.iter {
             folder = folder.consume(unsafe { item.read() });
             if folder.full() {
@@ -183,7 +175,6 @@ impl<T: Send> UnindexedProducer for ParDrainProducer<T> {
             }
         }
 
-        // If we processed all elements then we don't need to run the drop.
         mem::forget(self);
         folder
     }
@@ -192,7 +183,7 @@ impl<T: Send> UnindexedProducer for ParDrainProducer<T> {
 impl<T> Drop for ParDrainProducer<T> {
     #[cfg_attr(feature = "inline-more", inline)]
     fn drop(&mut self) {
-        // Drop all remaining elements
+
         if mem::needs_drop::<T>() {
             for item in &mut self.iter {
                 unsafe {
@@ -204,7 +195,7 @@ impl<T> Drop for ParDrainProducer<T> {
 }
 
 impl<T, A: Allocator> RawTable<T, A> {
-    /// Returns a parallel iterator over the elements in a `RawTable`.
+
     #[cfg_attr(feature = "inline-more", inline)]
     pub(crate) unsafe fn par_iter(&self) -> RawParIter<T> {
         unsafe {
@@ -214,14 +205,11 @@ impl<T, A: Allocator> RawTable<T, A> {
         }
     }
 
-    /// Returns a parallel iterator over the elements in a `RawTable`.
     #[cfg_attr(feature = "inline-more", inline)]
     pub(crate) fn into_par_iter(self) -> RawIntoParIter<T, A> {
         RawIntoParIter { table: self }
     }
 
-    /// Returns a parallel iterator which consumes all elements of a `RawTable`
-    /// without freeing its memory allocation.
     #[cfg_attr(feature = "inline-more", inline)]
     pub(crate) fn par_drain(&mut self) -> RawParDrain<'_, T, A> {
         RawParDrain {
